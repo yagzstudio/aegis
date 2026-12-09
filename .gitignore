@@ -1,1 +1,26 @@
-aegis.log  
+# --- Log dosyalari (kisisel ag bilgisi icerebilir) ---
+*.log
+
+# --- Windows / sistem artiklari ---
+cmd.exe
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# --- Derleme ara dosyalari ---
+*.o
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.idb
+*.res
+build/
+dist/
+out/
+
+# --- Editor / kisisel ---
+.vscode/
+.vs/
+*.swp
+*~
