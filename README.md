@@ -20,6 +20,8 @@ Saf **Win32 / C++17** ile yazılmıştır. Qt, ImGui gibi harici arayüz kütüp
 
 | Kısayol | İşlev |
 | :--- | :--- |
+| `F11` (`Fn + F11`) | Korumayı kilitle |
+| `F12` (`Fn + F12`) | Kilidi aç |
 | `Ctrl + Alt + L` | Korumayı manuel olarak aç / kapa |
 | `Ctrl + Alt + H` | Arayüzü sistem tepsisine / arka plana gizle |
 
@@ -36,6 +38,8 @@ Saf **Win32 / C++17** ile yazılmıştır. Qt, ImGui gibi harici arayüz kütüp
   * Ajanların kullandığı aktif UDP portlarını tespit edip kilitler.
   * **Akıllı Muafiyet (Smart LAN Protection):** Ağ geçidini (Gateway), yerel/harici DNS sunucularını ve `[WhitelistIPs]` listesindeki özel adresleri otomatik muaf tutarak internet bağlantınızın kopmasını önler.
 * **⌨️ Anlık Kısayol Kontrolü ve Gizlilik:**
+  * `F11` (`Fn + F11`): Korumayı kilitle.
+  * `F12` (`Fn + F12`): Kilidi aç.
   * `Ctrl + Alt + L`: Korumayı manuel olarak kilitle / aç.
   * `Ctrl + Alt + H`: Arayüzü sistem tepsisine / arka plana gizle.
 
@@ -59,6 +63,7 @@ Uygulama tüm ayarlarını `aegis.ini` dosyasından okur. Dosya üzerinde deği�
 | `UnlockBrightness` | `66` | Korumayı devre dışı bırakan parlaklık yüzdesi |
 | `BrightnessPollMs` | `1000` | Monitör parlaklık sorgulama aralığı (ms) |
 | `PreferredMonitor` | `E24-28` | Hedef monitör model tanımlayıcısı |
+| `F11F12HotkeysEnabled` | `1` | `F11` (`Fn + F11`) kilitleme / `F12` (`Fn + F12`) açma kısayolları (`1`/`0`) |
 
 ### 🎯 Hedef Kapsamı (`[TargetExes]` & `[TargetDirs]`)
 

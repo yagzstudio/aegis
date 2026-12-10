@@ -133,9 +133,12 @@ constexpr UINT WM_AEGIS_LOG    = WM_APP + 1;
 constexpr UINT WM_AEGIS_STATE  = WM_APP + 2;
 constexpr UINT WM_AEGIS_STATS  = WM_APP + 3;
 constexpr UINT WM_AEGIS_TRAY   = WM_APP + 4;
+constexpr UINT WM_AEGIS_HOTKEYS= WM_APP + 5;
 
 constexpr int HOTKEY_PANIC_ID  = 9001;
 constexpr int HOTKEY_STEALTH_ID= 9002; // Ctrl+Alt+H -> Hayalet Mod (Tepsiye aninda gizle/goster)
+constexpr int HOTKEY_LOCK_F11  = 9003; // F11 (Fn+F11) -> Korumayi kilitle
+constexpr int HOTKEY_UNLOCK_F12= 9004; // F12 (Fn+F12) -> Kilidi ac
 
 constexpr int IDC_BTN_TOGGLE   = 1001;
 constexpr int IDC_BTN_PURGE    = 1002;
@@ -670,6 +673,9 @@ struct AegisConfig {
     int unlockBrightness = -1;
     int brightnessPollMs = 1000;
     std::wstring preferredMonitor = L"E24-28";
+
+    // Fonksiyon tusu kisayollari: F11 (Fn+F11) kilitle, F12 (Fn+F12) kilidi ac
+    bool f11F12HotkeysEnabled = true;
 };
 
 void writeDefaultConfig(const fs::path& cfgPath, const AegisConfig& cfg) {
@@ -689,7 +695,8 @@ void writeDefaultConfig(const fs::path& cfgPath, const AegisConfig& cfg) {
         << "LockBrightness=" << cfg.lockBrightness << "\n"
         << "UnlockBrightness=" << cfg.unlockBrightness << "\n"
         << "BrightnessPollMs=" << cfg.brightnessPollMs << "\n"
-        << "PreferredMonitor=" << wideToUtf8(cfg.preferredMonitor) << "\n\n"
+        << "PreferredMonitor=" << wideToUtf8(cfg.preferredMonitor) << "\n"
+        << "F11F12HotkeysEnabled=" << (cfg.f11F12HotkeysEnabled ? 1 : 0) << "\n\n"
         << "[TargetExes]\n";
     for (const auto& exe : cfg.targetExes) out << wideToUtf8(exe) << "\n";
     out << "\n[TargetDirs]\n";
@@ -756,6 +763,8 @@ AegisConfig loadOrCreateConfig(const fs::path& cfgPath, GuiLogger& logger) {
                         cfg.brightnessPollMs = std::max(250, std::stoi(val));
                     } else if (key == L"preferredmonitor") {
                         cfg.preferredMonitor = val;
+                    } else if (key == L"f11f12hotkeysenabled") {
+                        cfg.f11F12HotkeysEnabled = parseBool(val);
                     }
                 } catch (...) {}
             }
@@ -1549,7 +1558,8 @@ private:
         }
 
         cfg_ = loadOrCreateConfig(cfgPath_, logger_);
-        logger_.log(L"HAZIR", L"AEGIS-LOCK v8.0 hazir. Kilit: Ctrl+Alt+L | Gizle: Ctrl+Alt+H | Parlaklik: %" +
+        PostMessageW(notifyHwnd_, WM_AEGIS_HOTKEYS, cfg_.f11F12HotkeysEnabled ? 1 : 0, 0);
+        logger_.log(L"HAZIR", L"AEGIS-LOCK v8.0 hazir. Kilitle: F11 (Fn+F11) | Ac: F12 (Fn+F12) | Toggle: Ctrl+Alt+L | Gizle: Ctrl+Alt+H | Parlaklik: %" +
                                std::to_wstring(cfg_.lockBrightness));
 
         bool running = true;
@@ -1590,6 +1600,7 @@ private:
                         if (locked_) {
                             whitelist_ = collectWhitelistedIPs(cfg_, logger_);
                         }
+                        PostMessageW(notifyHwnd_, WM_AEGIS_HOTKEYS, cfg_.f11F12HotkeysEnabled ? 1 : 0, 0);
                         logger_.log(L"AYAR", L"aegis.ini yeniden yuklendi (Hedef Parlaklik: %" +
                                              std::to_wstring(cfg_.lockBrightness) + L").");
                         break;
@@ -1835,7 +1846,7 @@ void paintDashboard(AppGui& ui, HDC targetDc, int width, int height) {
     SelectObject(hdc, ui.fntSubtitle);
     SetTextColor(hdc, CLR_MUTED);
     RECT rcSub{pad, ui.S(46), pad + ui.S(580), ui.S(68)};
-    DrawTextW(hdc, L"made by yag\u0131z | Kilit: Ctrl+Alt+L | Gizle: Ctrl+Alt+H", -1, &rcSub, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    DrawTextW(hdc, L"made by yag\u0131z | Kilitle: F11 (Fn+F11) | Ac: F12 (Fn+F12) | Ctrl+Alt+L/H", -1, &rcSub, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
 
     COLORREF badgeClr = CLR_MUTED;
     const wchar_t* badgeText = L"BEKLEMEDE";
@@ -1936,6 +1947,8 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
             enableDarkTitleBar(hwnd);
             RegisterHotKey(hwnd, HOTKEY_PANIC_ID,   MOD_CONTROL | MOD_ALT, 'L');
             RegisterHotKey(hwnd, HOTKEY_STEALTH_ID, MOD_CONTROL | MOD_ALT, 'H');
+            RegisterHotKey(hwnd, HOTKEY_LOCK_F11,   0, VK_F11);
+            RegisterHotKey(hwnd, HOTKEY_UNLOCK_F12, 0, VK_F12);
 
             ui->brBg = CreateSolidBrush(CLR_BG);
             ui->brSurface = CreateSolidBrush(CLR_SURFACE);
@@ -1986,6 +1999,14 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
                 if (ui->state == ShieldState::Idle) {
                     ui->engine->postCommand(WorkerCmd::Lock);
                 } else if (ui->state == ShieldState::Locked) {
+                    ui->engine->postCommand(WorkerCmd::Unlock);
+                }
+            } else if (ui->engine && wParam == HOTKEY_LOCK_F11) {
+                if (ui->state == ShieldState::Idle) {
+                    ui->engine->postCommand(WorkerCmd::Lock);
+                }
+            } else if (ui->engine && wParam == HOTKEY_UNLOCK_F12) {
+                if (ui->state == ShieldState::Locked) {
                     ui->engine->postCommand(WorkerCmd::Unlock);
                 }
             } else if (wParam == HOTKEY_STEALTH_ID) {
@@ -2090,7 +2111,7 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
                 HMENU menu = CreatePopupMenu();
                 AppendMenuW(menu, MF_STRING, IDM_TRAY_SHOW, L"Pencereyi Goster (Ctrl+Alt+H)");
                 AppendMenuW(menu, MF_STRING, IDM_TRAY_TOGGLE,
-                            ui->state == ShieldState::Locked ? L"Kilidi Kaldir (Ctrl+Alt+L)" : L"Kilidi Baslat (Ctrl+Alt+L)");
+                            ui->state == ShieldState::Locked ? L"Kilidi Kaldir (F12 / Ctrl+Alt+L)" : L"Kilidi Baslat (F11 / Ctrl+Alt+L)");
                 AppendMenuW(menu, MF_STRING, IDM_TRAY_RELOAD, L"Ayarlari Yenile");
                 AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
                 AppendMenuW(menu, MF_STRING, IDM_TRAY_EXIT, L"Cikis ve Temizle");
@@ -2125,6 +2146,16 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
             delete st;
             return 0;
         }
+        case WM_AEGIS_HOTKEYS: {
+            bool enable = (wParam != 0);
+            UnregisterHotKey(hwnd, HOTKEY_LOCK_F11);
+            UnregisterHotKey(hwnd, HOTKEY_UNLOCK_F12);
+            if (enable) {
+                RegisterHotKey(hwnd, HOTKEY_LOCK_F11,   0, VK_F11);
+                RegisterHotKey(hwnd, HOTKEY_UNLOCK_F12, 0, VK_F12);
+            }
+            return 0;
+        }
         case WM_ENDSESSION: {
             if (wParam == TRUE && ui && ui->engine) {
                 ui->engine->stopAndJoin();
@@ -2144,6 +2175,8 @@ LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         case WM_DESTROY: {
             UnregisterHotKey(hwnd, HOTKEY_PANIC_ID);
             UnregisterHotKey(hwnd, HOTKEY_STEALTH_ID);
+            UnregisterHotKey(hwnd, HOTKEY_LOCK_F11);
+            UnregisterHotKey(hwnd, HOTKEY_UNLOCK_F12);
             if (ui) {
                 removeTrayIcon(*ui);
                 if (ui->brBg) DeleteObject(ui->brBg);
