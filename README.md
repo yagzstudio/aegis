@@ -1,3 +1,5 @@
+🇹🇷 **Türkçe** | 🇬🇧 [English](README.en.md)
+
 # 🛡️ AEGIS-LOCK v8.0
 
 > ## ⚠️ Yasal Uyarı
