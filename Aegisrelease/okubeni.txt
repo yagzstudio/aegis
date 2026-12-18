@@ -1,0 +1,9 @@
+çift tıkla yönetici izni ver bu kadar fazla karıştırma XD
+
+v9 yenilikleri:
+- "Monitor Sec" butonu: bağlı tüm DDC/CI destekli monitörleri otomatik tarar, listeden seçtirir (Otomatik veya belirli monitör).
+- "Ayarlar" butonu: tüm aegis.ini ayarları için temiz Win32 arayüzü (monitör seçimi dahil).
+- Parlaklığı okunamayan monitörler için alternatif global tetikleyici: varsayılan F8 (Fn+F8 donanımsal olarak F8 üretiyorsa çalışır). Ayarlar'dan Ctrl+Alt+B gibi farklı bir kombinasyon da seçilebilir.
+- Kısayollar: Ctrl+Alt+L (kilidi aç/kapat), Ctrl+Alt+H (gizle/göster), F8 (alternatif tetikleyici - aç/kapat).
+
+Parlaklık tetikleyicisi: "67" yap = koruma başlar, "66" yap = normal moda döner.
